@@ -187,7 +187,7 @@ Built as a full-stack development project to practice React, REST APIs, Node.js,
 ## Screenshots
 
 ### Projects List
-![Projects List](screenshots/projects-list.png)
+![Projects List](screenshots/project-list.png)
 
 ### Add Project
 ![Add Project](screenshots/add-project.png)
