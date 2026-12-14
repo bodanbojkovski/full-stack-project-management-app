@@ -182,3 +182,15 @@ The backend uses environment variables to keep database credentials out of the s
 ---
 
 Built as a full-stack development project to practice React, REST APIs, Node.js, Express, Sequelize, and PostgreSQL.
+
+
+## Screenshots
+
+### Projects List
+![Projects List](screenshots/projects-list.png)
+
+### Add Project
+![Add Project](screenshots/add-project.png)
+
+### Edit Project
+![Edit Project](screenshots/edit-project.png)
