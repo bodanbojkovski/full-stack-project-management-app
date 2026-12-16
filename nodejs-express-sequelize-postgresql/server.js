@@ -8,7 +8,14 @@ const app = express();
 const db = require("./app/models");
 
 // Allow requests from the React development server.
-app.use(cors({ origin: "http://localhost:3000" }));
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://full-stack-project-management-app.vercel.app"
+];
+
+app.use(cors({
+  origin: allowedOrigins
+}));
 
 // parse requests of content-type - application/json
 app.use(bodyParser.json());
