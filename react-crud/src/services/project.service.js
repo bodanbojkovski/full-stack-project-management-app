@@ -30,4 +30,6 @@ class ProjectDataService {
   }
 }
 
-export default new ProjectDataService();
+const projectService = new ProjectService();
+
+export default projectService;
