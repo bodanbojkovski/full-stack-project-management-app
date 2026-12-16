@@ -14,7 +14,16 @@ const allowedOrigins = [
 ];
 
 app.use(cors({
-  origin: allowedOrigins
+  origin: (origin, callback) => {
+    const isVercelPreview =
+      /^https:\/\/full-stack-project-management-[a-z0-9]+-bodan\.vercel\.app$/.test(origin || "");
+
+    if (!origin || allowedOrigins.includes(origin) || isVercelPreview) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  }
 }));
 
 // parse requests of content-type - application/json
