@@ -1,16 +1,39 @@
 # Full-Stack Project Management App
 
-A full-stack project management application built with **React.js**, **Node.js**, **Express.js**, and **PostgreSQL**. The application allows users to create, view, update, and delete projects through a simple and responsive interface.
+A modern, responsive full-stack project management application built with **React.js, Node.js, Express.js, and PostgreSQL**.
+
+The application allows users to create, view, search, update, publish, and delete projects through a clean and intuitive dashboard.
+
+**[Live Demo](https://full-stack-project-management-app.vercel.app)** · **[GitHub Repository](https://github.com/bodanbojkovski/full-stack-project-management-app)**
+
+---
+
+## Screenshots
+
+### Dashboard
+![Project Dashboard](screenshots/project-list.png)
+
+### Create a Project
+![Add Project](screenshots/add-project.png)
+
+### Edit a Project
+![Edit Project](screenshots/edit-project.png)
+
+---
 
 ## Features
 
-- View a list of projects
+- Modern and responsive dashboard
+- View all projects in an organized table
 - Create new projects
 - Edit existing projects
-- Delete projects
-- REST API for project management
+- Delete individual projects
+- Delete all projects
+- Search projects by title
+- Publish and unpublish projects
+- Project status indicators (Published / Pending)
+- RESTful API for project management
 - PostgreSQL database integration
-- Responsive user interface
 
 ## Technologies Used
 
@@ -19,6 +42,7 @@ A full-stack project management application built with **React.js**, **Node.js**
 - React Router
 - Bootstrap
 - Axios
+- CSS3
 
 ### Backend
 - Node.js
@@ -27,6 +51,13 @@ A full-stack project management application built with **React.js**, **Node.js**
 - PostgreSQL
 - CORS
 - dotenv
+
+### Deployment
+- Vercel – Frontend hosting
+- Render – Backend hosting
+- Neon – PostgreSQL database hosting
+
+---
 
 ## Project Structure
 
@@ -39,7 +70,6 @@ full-stack-project-management-app/
 │   │   ├── controllers/
 │   │   ├── models/
 │   │   └── routes/
-│   ├── .env
 │   ├── package.json
 │   └── server.js
 │
@@ -53,8 +83,12 @@ full-stack-project-management-app/
 │   │   └── index.js
 │   └── package.json
 │
+├── screenshots/
+│
 └── README.md
 ```
+
+---
 
 ## Getting Started
 
@@ -68,7 +102,7 @@ Make sure you have installed:
 - [PostgreSQL](https://www.postgresql.org/)
 - [Git](https://git-scm.com/)
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/bodanbojkovski/full-stack-project-management-app.git
@@ -80,7 +114,7 @@ Navigate into the project:
 cd full-stack-project-management-app
 ```
 
-### 2. Set up the database
+### 2. Set Up the Database
 
 Create a PostgreSQL database named:
 
@@ -88,7 +122,7 @@ Create a PostgreSQL database named:
 CREATE DATABASE testdb;
 ```
 
-### 3. Configure the backend
+### 3. Configure the Backend
 
 Navigate to the backend folder:
 
@@ -102,7 +136,7 @@ Install dependencies:
 npm install
 ```
 
-Create a `.env` file in the backend folder and add your database configuration:
+Create a `.env` file in the backend folder:
 
 ```env
 DB_HOST=localhost
@@ -112,7 +146,7 @@ DB_NAME=testdb
 DB_DIALECT=postgres
 ```
 
-Replace `your_postgresql_password` with your own PostgreSQL password.
+Replace the example database credentials with your own PostgreSQL configuration.
 
 Start the backend server:
 
@@ -120,11 +154,9 @@ Start the backend server:
 node server.js
 ```
 
-The backend runs on:
+The backend runs on the port configured in `server.js` (8080 by default).
 
-`http://localhost:8080`
-
-### 4. Set up the frontend
+### 4. Configure the Frontend
 
 Open a second terminal window and navigate to the frontend folder:
 
@@ -138,6 +170,14 @@ Install dependencies:
 npm install
 ```
 
+Create a `.env` file in the `react-crud` folder and configure the backend API URL:
+
+```env
+REACT_APP_API_URL=http://localhost:8080/api
+```
+
+Make sure the port matches the backend port configured in `server.js`.
+
 Start the React development server:
 
 ```bash
@@ -146,11 +186,17 @@ npm start
 
 The frontend runs on:
 
-`http://localhost:3000`
+```text
+http://localhost:3000
+```
+
+If you change the frontend `.env` file, restart the React development server.
+
+---
 
 ## Running the Application
 
-Make sure both servers are running:
+Make sure both servers are running.
 
 | Application | URL |
 |---|---|
@@ -160,18 +206,24 @@ Make sure both servers are running:
 
 Open `http://localhost:3000` in your browser to use the application.
 
+---
+
 ## Environment Variables
 
-The backend uses environment variables to keep database credentials out of the source code.
+The application uses environment variables to configure the backend database connection and frontend API URL.
 
-**Never commit your `.env` file or expose database passwords and other secrets publicly.**
+**Never commit `.env` files or expose database passwords and other sensitive credentials publicly.**
+
+---
 
 ## Future Improvements
 
 - User authentication and authorization
-- Search and filtering
-- Project categories and status management
-- Deployment to a cloud hosting platform
+- User-specific project management
+- Project deadlines and task tracking
+- Improved project filtering and sorting
+
+---
 
 ## Author
 
@@ -182,15 +234,3 @@ The backend uses environment variables to keep database credentials out of the s
 ---
 
 Built as a full-stack development project to practice React, REST APIs, Node.js, Express, Sequelize, and PostgreSQL.
-
-
-## Screenshots
-
-### Projects List
-![Projects List](screenshots/project-list.png)
-
-### Add Project
-![Add Project](screenshots/add-project.png)
-
-### Edit Project
-![Edit Project](screenshots/edit-project.png)
