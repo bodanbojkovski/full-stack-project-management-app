@@ -1,10 +1,13 @@
+
 import React, { Component } from "react";
 import ProjectDataService from "../services/project.service";
-import { withRouter } from '../common/with-router';
+import { withRouter } from "../common/with-router";
+import { Link } from "react-router-dom";
 
 class Project extends Component {
   constructor(props) {
     super(props);
+
     this.onChangeTitle = this.onChangeTitle.bind(this);
     this.onChangeDescription = this.onChangeDescription.bind(this);
     this.getProject = this.getProject.bind(this);
@@ -19,7 +22,10 @@ class Project extends Component {
         description: "",
         published: false
       },
-      message: ""
+      loading: true,
+      saving: false,
+      message: "",
+      error: ""
     };
   }
 
@@ -28,25 +34,19 @@ class Project extends Component {
   }
 
   onChangeTitle(e) {
-    const title = e.target.value;
-
-    this.setState(function(prevState) {
-      return {
-        currentProject: {
-          ...prevState.currentProject,
-          title: title
-        }
-      };
-    });
-  }
-
-  onChangeDescription(e) {
-    const description = e.target.value;
-    
     this.setState(prevState => ({
       currentProject: {
         ...prevState.currentProject,
-        description: description
+        title: e.target.value
+      }
+    }));
+  }
+
+  onChangeDescription(e) {
+    this.setState(prevState => ({
+      currentProject: {
+        ...prevState.currentProject,
+        description: e.target.value
       }
     }));
   }
@@ -55,141 +55,232 @@ class Project extends Component {
     ProjectDataService.get(id)
       .then(response => {
         this.setState({
-          currentProject: response.data
+          currentProject: response.data,
+          loading: false
         });
-        console.log(response.data);
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({
+          loading: false,
+          error: "Unable to load this project."
+        });
       });
   }
 
   updatePublished(status) {
-    var data = {
-      id: this.state.currentProject.id,
-      title: this.state.currentProject.title,
-      description: this.state.currentProject.description,
+    const data = {
+      ...this.state.currentProject,
       published: status
     };
 
-    ProjectDataService.update(this.state.currentProject.id, data)
-      .then(response => {
+    this.setState({ saving: true, error: "", message: "" });
+
+    ProjectDataService.update(data.id, data)
+      .then(() => {
         this.setState(prevState => ({
           currentProject: {
             ...prevState.currentProject,
             published: status
-          }
+          },
+          saving: false,
+          message: status
+            ? "Project published successfully!"
+            : "Project moved to pending successfully."
         }));
-        console.log(response.data);
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({
+          saving: false,
+          error: "Unable to update project status."
+        });
       });
   }
 
   updateProject() {
-    ProjectDataService.update(
-      this.state.currentProject.id,
-      this.state.currentProject
-    )
-      .then(response => {
-        console.log(response.data);
+    const { currentProject } = this.state;
+
+    if (!currentProject.title.trim()) {
+      this.setState({ error: "Project title cannot be empty." });
+      return;
+    }
+
+    this.setState({ saving: true, error: "", message: "" });
+
+    ProjectDataService.update(currentProject.id, currentProject)
+      .then(() => {
         this.setState({
-          message: "The project was updated successfully!"
+          saving: false,
+          message: "Project updated successfully!"
         });
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({
+          saving: false,
+          error: "Unable to update project. Please try again."
+        });
       });
   }
 
-  deleteProject() {    
+  deleteProject() {
+    if (!window.confirm("Are you sure you want to delete this project?")) {
+      return;
+    }
+
     ProjectDataService.delete(this.state.currentProject.id)
-      .then(response => {
-        console.log(response.data);
-        this.props.router.navigate('/projects');
+      .then(() => {
+        this.props.router.navigate("/projects");
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({
+          error: "Unable to delete project. Please try again."
+        });
       });
   }
 
   render() {
-    const { currentProject } = this.state;
+    const {
+      currentProject,
+      loading,
+      saving,
+      message,
+      error
+    } = this.state;
+
+    if (loading) {
+      return <div className="dashboard-empty">Loading project...</div>;
+    }
+
+    if (error && !currentProject.id) {
+      return (
+        <div className="dashboard-empty">
+          <h3>{error}</h3>
+          <Link to="/projects" className="dashboard-add-button">
+            Back to Projects
+          </Link>
+        </div>
+      );
+    }
 
     return (
-      <div>
-        {currentProject ? (
-          <div className="edit-form">
-            <h4>Project</h4>
-            <form>
-              <div className="form-group">
-                <label htmlFor="title">Title</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  id="title"
-                  value={currentProject.title}
-                  onChange={this.onChangeTitle}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="description">Description</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  id="description"
-                  value={currentProject.description}
-                  onChange={this.onChangeDescription}
-                />
-              </div>
+      <div className="form-page">
+        <div className="form-page-heading">
+          <div>
+            <p className="dashboard-eyebrow">PROJECT MANAGEMENT</p>
+            <h1>Edit Project</h1>
+            <p className="dashboard-subtitle">
+              Update your project information and status.
+            </p>
+          </div>
 
-              <div className="form-group">
-                <label>
-                  <strong>Status:</strong>
-                </label>
-                {currentProject.published ? "Published" : "Pending"}
-              </div>
-            </form>
+          <Link to="/projects" className="back-link">
+            ← Back to Projects
+          </Link>
+        </div>
+
+        <div className="edit-form">
+          <div className="form-card-heading">
+            <h2>Project Details</h2>
+            <p>Make changes to your project below.</p>
+          </div>
+
+          {error && (
+            <div className="dashboard-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {message && (
+            <div className="form-message-success" role="status">
+              ✓ {message}
+            </div>
+          )}
+
+          <div className="form-group">
+            <label htmlFor="title">Project Title</label>
+            <input
+              type="text"
+              className="form-control"
+              id="title"
+              maxLength="255"
+              value={currentProject.title}
+              onChange={this.onChangeTitle}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="description">Description</label>
+            <textarea
+              className="form-control"
+              id="description"
+              rows="5"
+              maxLength="255"
+              value={currentProject.description || ""}
+              onChange={this.onChangeDescription}
+            />
+          </div>
+
+          <div className="project-status-section">
+            <div>
+              <label>Current Status</label>
+              <p>Change whether this project is published.</p>
+            </div>
+
+            <span
+              className={
+                currentProject.published
+                  ? "dashboard-status published"
+                  : "dashboard-status pending"
+              }
+            >
+              {currentProject.published ? "Published" : "Pending"}
+            </span>
+          </div>
+
+          <div className="form-actions">
+            <button
+              className="dashboard-add-button"
+              onClick={this.updateProject}
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Changes"}
+            </button>
 
             {currentProject.published ? (
               <button
-                className="btn btn-sm btn-outline-primary"
+                className="secondary-button"
                 onClick={() => this.updatePublished(false)}
+                disabled={saving}
               >
-                UnPublish
+                Unpublish
               </button>
             ) : (
               <button
-                className="btn btn-sm btn-outline-primary"
+                className="secondary-button"
                 onClick={() => this.updatePublished(true)}
+                disabled={saving}
               >
                 Publish
               </button>
             )}
+          </div>
+
+          <div className="danger-zone">
+            <div>
+              <h3>Delete Project</h3>
+              <p>
+                Permanently remove this project from your workspace.
+              </p>
+            </div>
 
             <button
-              className="btn btn-sm btn-outline-danger"
+              className="danger-button"
               onClick={this.deleteProject}
+              disabled={saving}
             >
-              Delete
+              Delete Project
             </button>
-
-            <button
-              type="submit"
-              className="btn btn-sm btn-primary"
-              onClick={this.updateProject}
-            >
-              Update
-            </button>
-            <p>{this.state.message}</p>
           </div>
-        ) : (
-          <div>
-            <br />
-            <p>Please click on a Project...</p>
-          </div>
-        )}
+        </div>
       </div>
     );
   }

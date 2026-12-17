@@ -1,3 +1,4 @@
+
 import React, { Component } from "react";
 import ProjectDataService from "../services/project.service";
 import { Link } from "react-router-dom";
@@ -5,6 +6,7 @@ import { Link } from "react-router-dom";
 export default class ProjectsList extends Component {
   constructor(props) {
     super(props);
+
     this.onChangeSearchTitle = this.onChangeSearchTitle.bind(this);
     this.retrieveProjects = this.retrieveProjects.bind(this);
     this.refreshList = this.refreshList.bind(this);
@@ -16,7 +18,9 @@ export default class ProjectsList extends Component {
       projects: [],
       currentProject: null,
       currentIndex: -1,
-      searchTitle: ""
+      searchTitle: "",
+      loading: true,
+      error: ""
     };
   }
 
@@ -25,23 +29,24 @@ export default class ProjectsList extends Component {
   }
 
   onChangeSearchTitle(e) {
-    const searchTitle = e.target.value;
-
-    this.setState({
-      searchTitle: searchTitle
-    });
+    this.setState({ searchTitle: e.target.value });
   }
 
   retrieveProjects() {
+    this.setState({ loading: true, error: "" });
+
     ProjectDataService.getAll()
       .then(response => {
         this.setState({
-          projects: response.data
+          projects: response.data,
+          loading: false
         });
-        console.log(response.data);
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({
+          loading: false,
+          error: "Unable to load projects. Please try again."
+        });
       });
   }
 
@@ -61,114 +66,227 @@ export default class ProjectsList extends Component {
   }
 
   removeAllProjects() {
+    if (!window.confirm("Are you sure you want to delete all projects?")) {
+      return;
+    }
+
     ProjectDataService.deleteAll()
-      .then(response => {
-        console.log(response.data);
+      .then(() => {
         this.refreshList();
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({ error: "Unable to delete projects." });
       });
   }
 
   searchTitle() {
+    if (!this.state.searchTitle.trim()) {
+      this.retrieveProjects();
+      return;
+    }
+
+    this.setState({ loading: true, error: "" });
+
     ProjectDataService.findByTitle(this.state.searchTitle)
       .then(response => {
         this.setState({
-          projects: response.data
+          projects: response.data,
+          currentProject: null,
+          currentIndex: -1,
+          loading: false
         });
-        console.log(response.data);
       })
-      .catch(e => {
-        console.log(e);
+      .catch(() => {
+        this.setState({
+          loading: false,
+          error: "Search failed. Please try again."
+        });
       });
   }
 
   render() {
-    const { searchTitle, projects, currentProject, currentIndex } = this.state;
+    const {
+      searchTitle,
+      projects,
+      currentProject,
+      currentIndex,
+      loading,
+      error
+    } = this.state;
+
+    const publishedCount = projects.filter(
+      project => project.published
+    ).length;
+
+    const pendingCount = projects.length - publishedCount;
 
     return (
-      <div className="list row">
-        <div className="col-md-8">
-          <div className="input-group mb-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Search by title"
-              value={searchTitle}
-              onChange={this.onChangeSearchTitle}
-            />
-            <div className="input-group-text">
-              <button
-                className="btn btn-outline-secondary"
-                type="button"
-                onClick={this.searchTitle}
-              >
+      <div className="dashboard">
+
+        {/* Page heading */}
+        <div className="dashboard-heading">
+          <div>
+            <p className="dashboard-eyebrow">OVERVIEW</p>
+            <h1>Project Dashboard</h1>
+            <p className="dashboard-subtitle">
+              Manage and keep track of all your projects.
+            </p>
+          </div>
+
+          <Link to="/add" className="dashboard-add-button">
+            <span>+</span> Add Project
+          </Link>
+        </div>
+
+        {/* Statistics */}
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-icon total-icon">▦</div>
+            <div>
+              <p>Total Projects</p>
+              <h2>{projects.length}</h2>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon published-icon">✓</div>
+            <div>
+              <p>Published</p>
+              <h2>{publishedCount}</h2>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon pending-icon">◷</div>
+            <div>
+              <p>Pending</p>
+              <h2>{pendingCount}</h2>
+            </div>
+          </div>
+        </div>
+
+        {/* Projects section */}
+        <div className="projects-panel">
+          <div className="projects-panel-header">
+            <div>
+              <h2>All Projects</h2>
+              <p>View and manage your projects.</p>
+            </div>
+
+            <div className="project-search">
+              <input
+                type="text"
+                placeholder="Search projects..."
+                value={searchTitle}
+                onChange={this.onChangeSearchTitle}
+                onKeyDown={e => {
+                  if (e.key === "Enter") this.searchTitle();
+                }}
+              />
+              <button onClick={this.searchTitle}>
                 Search
               </button>
             </div>
           </div>
-        </div>
-        <div className="col-md-6">
-          <h4>Projects List</h4>
 
-          <ul className="list-group">
-            {projects &&
-              projects.map((project, index) => (
-                <li
-                  className={
-                    "list-group-item " +
-                    (index === currentIndex ? "active" : "")
-                  }
-                  onClick={() => this.setActiveProject(project, index)}
-                  key={index}
-                >
-                  {project.title}
-                </li>
-              ))}
-          </ul>
+          {error && <div className="dashboard-error">{error}</div>}
 
-          <button
-            className="mt-3 btn btn-sm btn-outline-danger"
-            onClick={this.removeAllProjects}
-          >
-            Remove All
-          </button>
-        </div>
-        <div className="col-md-6">
-          {currentProject ? (
-            <div>
-              <h4>Project</h4>
+          {loading ? (
+            <div className="dashboard-empty">Loading projects...</div>
+          ) : projects.length === 0 ? (
+            <div className="dashboard-empty">
+              <h3>No projects found</h3>
+              <p>Try another search or create your first project.</p>
+              <Link to="/add" className="dashboard-add-button">
+                + Add Project
+              </Link>
+            </div>
+          ) : (
+            <div className="projects-table-wrapper">
+              <table className="projects-table">
+                <thead>
+                  <tr>
+                    <th>PROJECT NAME</th>
+                    <th>DESCRIPTION</th>
+                    <th>STATUS</th>
+                    <th>ACTION</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {projects.map((project, index) => (
+                    <tr
+                      key={project.id}
+                      className={
+                        index === currentIndex ? "selected-row" : ""
+                      }
+                      onClick={() => this.setActiveProject(project, index)}
+                    >
+                      <td className="project-name">
+                        {project.title}
+                      </td>
+
+                      <td className="project-description">
+                        {project.description || "No description"}
+                      </td>
+
+                      <td>
+                        <span
+                          className={
+                            project.published
+                              ? "dashboard-status published"
+                              : "dashboard-status pending"
+                          }
+                        >
+                          {project.published ? "Published" : "Pending"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <Link
+                          to={"/projects/" + project.id}
+                          className="dashboard-edit-link"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          Edit →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Selected project details */}
+          {currentProject && (
+            <div className="selected-project">
               <div>
-                <label>
-                  <strong>Title:</strong>
-                </label>{" "}
-                {currentProject.title}
-              </div>
-              <div>
-                <label>
-                  <strong>Description:</strong>
-                </label>{" "}
-                {currentProject.description}
-              </div>
-              <div>
-                <label>
-                  <strong>Status:</strong>
-                </label>{" "}
-                {currentProject.published ? "Published" : "Pending"}
+                <p className="dashboard-eyebrow">SELECTED PROJECT</p>
+                <h3>{currentProject.title}</h3>
+                <p>
+                  {currentProject.description || "No description provided."}
+                </p>
               </div>
 
               <Link
                 to={"/projects/" + currentProject.id}
-                className="btn btn-sm btn-outline-primary mt-3"
+                className="dashboard-add-button"
               >
-                Edit
+                Edit Project →
               </Link>
             </div>
-          ) : (
-            <div>
-              <br />
-              <p>Please click on a Project...</p>
+          )}
+
+          {projects.length > 0 && (
+            <div className="projects-panel-footer">
+              <span>{projects.length} project(s)</span>
+              <button
+                className="delete-all-button"
+                onClick={this.removeAllProjects}
+              >
+                Remove All Projects
+              </button>
             </div>
           )}
         </div>
